@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft Namen Sortierer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: eine Spalte; Glasflächen vor Himmel mit Pixel-Landschaft */
+:root{--fg:#fff;--glass:rgba(255,255,255,.14);--edge:rgba(255,255,255,.32);color-scheme:dark}
+body{margin:0;color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;background:#14283f}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#162a4a,#2f6690 45%,#72b0b4 91%,#4f9a4a 91%,#356f36 93%,#5a3f2c 93%,#35251b)}
+main{max-width:30rem;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+p{margin:0}
+[hidden]{display:none!important}
+h1,button,textarea,.stage{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.25)}
+h1{font:700 1.15rem/1.4 Silkscreen,monospace;margin:0;padding:16px 10px;text-align:center;border-radius:20px}
+section{display:grid;gap:14px;min-width:0}
+#err:empty{display:none}
+#err{color:#ffe08a;font-weight:600}
+#count,#sum{text-align:center;font-weight:600}
+textarea{width:100%;box-sizing:border-box;min-height:11rem;font:16px/1.5 ui-monospace,Menlo,monospace;padding:14px;color:#fff;background:rgba(5,15,28,.45);border-radius:18px}
+button{font:600 1rem Inter,system-ui,sans-serif;width:100%;padding:15px 10px;color:#fff;border-radius:16px;cursor:pointer;touch-action:manipulation;transition:transform .1s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+#go,#copy,#midcopy,#hot{background:rgba(46,140,52,.82)}
+#trash{background:rgba(188,60,50,.82)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#hot,#trash{padding-block:24px;font-size:1.25rem;border-radius:22px}
+.on{outline:3px solid #fff;outline-offset:2px}
+.stage{display:grid;justify-items:center;align-content:center;gap:16px;min-height:13rem;padding:22px 12px;border-radius:28px}
+#name{font:700 clamp(1rem,5.6vw,1.7rem)/1.4 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.4);border-radius:12px;padding:5px 12px;text-align:center;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+#head{width:96px;height:96px;image-rendering:pixelated;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.bar{height:8px;border-radius:99px;background:rgba(0,0,0,.28);overflow:hidden}
+#fill{height:100%;background:#9cf25a;width:0;border-radius:99px;transition:width .25s}
+#reset{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-weight:400;font-size:.9rem;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){button,#fill{transition:none}}
+.tag{background:rgba(0,0,0,.45);padding:10px 12px;max-width:100%;box-sizing:border-box;display:grid;justify-items:center}
+#pixel{max-width:100%;height:auto;image-rendering:pixelated}
+.stage{grid-template-columns:minmax(0,1fr)}
+.skins button{padding:8px;font-size:.9rem;border-radius:99px}
+.skins button:not(.on){opacity:.65}
+.upload{display:block;text-align:center;font-size:.9rem;text-decoration:underline;cursor:pointer}
+.upload input{position:absolute;opacity:0;width:1px;height:1px}
+.skininfo{text-align:center;font-size:.85rem}
+#clear{display:inline;width:auto;padding:4px 10px;font-size:.8rem}
+#skinmsg:empty{display:none}
+.lang{display:flex;justify-content:flex-end;gap:8px}
+.lang button{width:auto;padding:5px 14px;font-size:.85rem;border-radius:99px}
+.lang button:not(.on){opacity:.65}
+#fbox summary{cursor:pointer;text-align:center;font-weight:600;padding:6px}
+#fbox[open]{display:grid;gap:14px}
+#filters{display:grid;gap:14px;min-width:0}
+input[type=text],select{font:16px Inter,system-ui,sans-serif;width:100%;box-sizing:border-box;min-width:0;padding:12px;color:#fff;background:rgba(5,15,28,.55);border:1px solid var(--edge);border-radius:14px}
+input:focus-visible,select:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+label.feld{display:grid;gap:6px;font-weight:600;min-width:0}
+input[type=range]{width:100%;accent-color:#9cf25a}
+.tabs button:not(.on){opacity:.65}
+#drop{display:grid;gap:8px;text-align:center;padding:28px 12px;border:2px dashed var(--edge);border-radius:18px;background:rgba(5,15,28,.45);cursor:pointer;text-decoration:none}
+#drop:focus-within{outline:3px solid #ffe08a}
+#preview{text-align:center;font-size:.9rem}
+.jump{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.jump button{width:auto;padding:10px 16px}
+#jumpmsg:empty{display:none}
+#jumpmsg{color:#ffe08a;font-weight:600;font-size:.9rem}
+#star.on{background:rgba(196,140,0,.85);outline-color:#ffd84a}
+.stage.starred{border:2px solid #ffd84a;box-shadow:0 0 28px rgba(255,216,74,.5)}
+.stage.starred #name{color:#ffd84a}
+#badge{color:#ffd84a;font-weight:600;background:rgba(0,0,0,.45);border-radius:99px;padding:4px 14px}
+</style>
+</head>
+<body style="margin:0">
+<main>
+<div class="lang" role="group" aria-label="Sprache / Language"><button id="de" lang="de">Deutsch</button><button id="en" lang="en">English</button></div>
+<h1 data-en="Minecraft Name Sorter">Minecraft Namen Sortierer</h1>
+<section id="start">
+  <div class="row tabs" role="group" aria-label="Eingabeart"><button id="tabtext" data-en="Type">Eintippen</button><button id="tabfile" data-en="TXT file">TXT-Datei</button></div>
+  <div id="boxtext">
+    <p data-en="Paste names here (separated by space, comma or new line). *Name* = star.">Namen hier einfügen (getrennt durch Leerzeichen, Komma oder neue Zeile). *Name* = Stern.</p>
+    <textarea id="input" aria-label="Namen"></textarea>
+  </div>
+  <label id="drop" class="upload"><span id="fname">TXT-Datei auswählen</span><input type="file" id="txt" accept=".txt,text/plain"></label>
+  <div id="filters">
+  <label class="feld"><span data-en="Blacklist (letter combos)">Blacklist (Buchstabenkombis)</span><input type="text" id="black" placeholder="z. B. xx, 123, _" data-en-placeholder="e.g. xx, 123, _" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label class="feld"><span id="lenlabel"></span><input type="range" id="len" min="3" max="16" step="1"></label>
+  </div>
+  <label class="feld"><span data-en="Sort order">Sortierung</span><select id="sort"><option value="orig" data-en="As entered">Wie eingegeben</option><option value="star" data-en="Stars first">Sterne zuerst</option><option value="az" data-en="A to Z">A bis Z</option><option value="short" data-en="Shortest first">Kurz zuerst</option><option value="rand" data-en="Random">Zufällig</option></select></label>
+  <p id="preview" aria-live="polite"></p>
+  <p><button id="go" data-en="Rate">Raten</button></p>
+  <p id="err" role="alert"></p>
+</section>
+<section id="rate" hidden>
+  <p id="count"></p>
+  <div class="bar" aria-hidden="true"><div id="fill"></div></div>
+  <div class="stage"><p id="badge" hidden data-en="★ Star name">★ Sternname</p><div class="tag"><canvas id="pixel" aria-hidden="true"></canvas></div><p id="name"></p><canvas id="head" width="8" height="8" aria-hidden="true"></canvas></div>
+  <div class="row skins" role="group" aria-label="Skin-Stil"><button id="boy" data-en="Boys">Jungs</button><button id="girl">E-Girl</button></div>
+    <label class="upload"><span data-en="Add skins">Skins hinzufügen</span><input type="file" id="file" accept="image/png" multiple></label>
+  <p class="skininfo"><span id="mine"></span> <button id="clear" hidden data-en="remove">entfernen</button></p>
+  <p id="skinmsg" role="alert"></p>
+  <div class="row"><button id="hot" data-en="Hot">Hot</button><button id="trash" data-en="Trash">Schrott</button></div>
+  <button id="star"></button>
+  <div class="row"><button id="back" data-en="Back">Zurück</button><button id="next" data-en="Next">Weiter</button></div>
+  <button id="peek">Zwischenstand anzeigen</button>
+  <textarea id="midout" readonly hidden aria-label="Zwischenstand"></textarea>
+  <button id="midcopy" hidden>In die Zwischenablage</button>
+</section>
+<section id="done" hidden>
+  <p id="sum"></p>
+  <textarea id="out" readonly aria-label="Ergebnisliste"></textarea>
+  <button id="open" hidden></button>
+  <div class="row"><button id="copy">Kopieren</button><button id="back2" data-en="Back">Zurück</button></div>
+</section>
+<details id="fbox" hidden><summary data-en="Filter / blacklist">Filter / Blacklist</summary></details>
+<div id="jumpbox" hidden>
+  <div class="jump"><input type="text" id="jumpin" list="namelist" placeholder="Zu Name springen" data-en-placeholder="Jump to name" aria-label="Zu Name springen" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="jump" data-en="Go">Los</button></div>
+  <datalist id="namelist"></datalist>
+  <p id="jumpmsg" role="alert"></p>
+</div>
+<button id="reset" hidden>Neu anfangen</button>
+</main>
+<script>
+const KEY='mc-namen-v1', $=id=>document.getElementById(id);
+let s={draft:'',names:[],votes:[],i:0}, armed=false, open=false;
+const T=(de,en)=>s.lang==='en'?en:de;
+const bad=x=>x.length>s.len||s.black.toLowerCase().split(/[\s,;]+/).some(b=>b&&x.toLowerCase().includes(b));
+const nextOk=i=>{while(i<s.names.length&&bad(s.names[i]))i++;return i};
+const prevOk=i=>{for(let k=i-1;k>=0;k--)if(!bad(s.names[k]))return k;return -1};
+const openList=()=>s.names.flatMap((x,k)=>s.votes[k]==null&&!bad(x)?[k]:[]);
+function back(){const k=prevOk(s.i);if(k>=0)go(k)}
+function lang(){
+  for(const e of document.querySelectorAll('[data-en]')){e.dataset.de??=e.textContent;e.textContent=T(e.dataset.de,e.dataset.en)}
+  for(const e of document.querySelectorAll('[data-en-placeholder]')){e.dataset.dePh??=e.placeholder;e.placeholder=T(e.dataset.dePh,e.dataset.enPlaceholder);e.setAttribute('aria-label',e.placeholder)}
+  document.documentElement.lang=s.lang;
+  for(const k of ['de','en'])$(k).classList.toggle('on',s.lang===k);
+}
+const hotList=()=>s.names.flatMap((x,k)=>s.votes[k]===true&&!bad(x)?[s.stars[k]?'*'+x+'*':x]:[]);
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.names))s=d}catch(e){}
+s={src:'text',fileText:'',fileName:'',black:'',len:16,sort:'orig',stars:[],skipped:[],lang:'de',...s};
+for(const x of s.skipped){s.names.push(x);s.votes.push(null);s.stars.push(false)}
+s.skipped=[];
+function parse(){
+  const seen=new Map();
+  for(const t of (s.src==='file'?s.fileText:s.draft).split(/[\s,;]+/)){
+    const name=t.replace(/^\*+|\*+$/g,''); if(!name)continue;
+    const key=name.toLowerCase(), star=name!==t, old=seen.get(key);
+    if(old)old.star=old.star||star; else seen.set(key,{name,star});
+  }
+    const keep=[], skipped=[];
+  for(const e of seen.values())(bad(e.name)?skipped:keep).push(e);
+  return {keep,skipped};
+}
+function sortiere(a){
+  if(s.sort==='az')a.sort((x,y)=>x.name.localeCompare(y.name,'de',{sensitivity:'base'}));
+  if(s.sort==='short')a.sort((x,y)=>x.name.length-y.name.length);
+  if(s.sort==='star')a.sort((x,y)=>y.star-x.star);
+  if(s.sort==='rand')for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function startView(){
+  const file=s.src==='file';
+  $('boxtext').hidden=file; $('drop').hidden=!file;
+  $('tabtext').classList.toggle('on',!file); $('tabfile').classList.toggle('on',file);
+  $('fname').textContent=s.fileName?s.fileName+T(' geladen (antippen zum Ändern)',' loaded (tap to change)'):T('TXT-Datei auswählen','Choose TXT file');
+  $('black').value=s.black; $('len').value=s.len; $('sort').value=s.sort;
+  $('lenlabel').textContent=T('Maximale Länge: '+s.len+' Zeichen','Max length: '+s.len+' characters');
+  const {keep,skipped}=parse(), st=skipped.filter(e=>e.star).length;
+  $('preview').textContent=keep.length+skipped.length?T(keep.length+' Namen zum Raten, '+skipped.length+' aussortiert'+(st?' (davon '+st+' mit Stern)':''),keep.length+' names to rate, '+skipped.length+' filtered out'+(st?' ('+st+' starred)':'')):'';
+}
+function jump(){
+  const q=$('jumpin').value.trim().replace(/\*/g,'').toLowerCase(); if(!q)return;
+  const low=s.names.map(x=>x.toLowerCase());
+  let k=low.indexOf(q);
+  if(k<0)k=low.findIndex(x=>x.startsWith(q));
+  if(k<0)k=low.findIndex(x=>x.includes(q));
+  if(k<0){$('jumpmsg').textContent=T('Name nicht gefunden.','Name not found.');return}
+  if(bad(s.names[k])){$('jumpmsg').textContent=T('Der Name wird gerade vom Filter ausgeblendet.','That name is currently hidden by the filter.');return}
+  $('jumpin').value='';$('jumpin').blur();$('jumpmsg').textContent='';go(k);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+// Pixelkopf: aus dem Namen berechnet, also immer gleich für denselben Namen
+function head(name){
+  const c=$('head'), x=c.getContext&&c.getContext('2d'); if(!x)return;
+  let h=2166136261; for(const ch of name.toLowerCase())h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const pick=(a,sh)=>a[(h>>>sh)%a.length], px=(col,a,b,w,t)=>{x.fillStyle=col;x.fillRect(a,b,w,t)};
+  c.width=c.height=s.skin==='girl'?16:8;
+  if(s.skin==='girl'){
+    const skin=pick(['#ffe0cc','#f6d0b1','#e0ac84','#b97d56','#80513a'],0);
+    const [a1,a2]=pick([['#1b1622','#ff5fa8'],['#ff7ab8','#1b1622'],['#1b1622','#f4f1f7'],['#8a4fd0','#1b1622'],['#f4f1f7','#ff7ab8'],['#1b1622','#d8303f'],['#6ec6ff','#f4f1f7']],4);
+    const iris=pick(['#3d7bff','#2fae7a','#a04ee0','#7a4a2b','#e0457b'],11);
+    px(skin,0,0,16,16);
+    px(a1,0,0,8,4); px(a2,8,0,8,4);
+    px(a1,0,4,2,12); px(a2,14,4,2,12);
+    px(a1,2,4,3,1); px(a1,2,5,1,2); px(a2,9,4,5,1); px(a2,13,5,1,2); px(a1,6,4,1,1);
+    for(const x0 of [3,10]){
+      px('#1b1622',x0,7,3,1); px('#fff',x0,8,3,2); px(iris,x0+1,8,2,2); px('#fff',x0+1,8,1,1);
+    }
+    px('#1b1622',2,6,1,2); px('#1b1622',13,6,1,2);
+    px('#ff8fa8',2,11,3,1); px('#ff8fa8',11,11,3,1);
+    px('#d9486e',7,13,2,1);
+    if((h>>>17)&1){px('#1b1622',4,10,1,1)}
+    if((h>>>18)&1){const d=pick(['#ffd45c','#ff5fa8','#fff'],19);px(d,11,1,3,1);px(d,12,0,1,3)}
+    return;
+  }
+  px(pick(['#f1c9a5','#d9a066','#a9714b','#70462c','#8fbf6a','#9db4d6'],0),0,0,8,8);
+  const hair=pick(['#2b1a0f','#7a4a1d','#d8b04a','#b5391f','#333a45','#6a3d9a','#1f7a78'],4);
+  px(hair,0,0,8,2); px(hair,0,2,1,1+(h>>>9)%4); px(hair,7,2,1,1+(h>>>12)%4);
+  const eye=pick(['#2457c5','#2e7d32','#3b2416','#7b1fa2','#111'],15);
+  px('#fff',1,4,2,1); px('#fff',5,4,2,1); px(eye,2,4,1,1); px(eye,5,4,1,1);
+  px('rgba(0,0,0,.35)',2+(h>>>20)%2,6,2+(h>>>22)%2,1);
+}
+// Pixelschrift 5x7 (je Zeichen 5 Spalten, unterstes Bit = oben)
+const FONT={};
+const AZ='7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543'.split(' ');
+const az='2054545478 7F48444438 3844444420 384444487F 3854545418 087E090102 0C5252523E 7F08040478 00447D4000 2040443D00 7F10284400 00417F4000 7C04180478 7C08040478 3844444438 7C14141408 081414187C 7C08040408 4854545420 043F444020 3C4040207C 1C2040201C 3C4030403C 4428102844 0C5050503C 4464544C44'.split(' ');
+const nr='3E5149453E 00427F4000 4261514946 2141454B31 1814127F10 2745454539 3C4A494930 0171090503 3649494936 064949291E'.split(' ');
+AZ.forEach((g,i)=>FONT[String.fromCharCode(65+i)]=g);
+az.forEach((g,i)=>FONT[String.fromCharCode(97+i)]=g);
+nr.forEach((g,i)=>FONT[i]=g);
+FONT._='4040404040';
+function pixelName(name){
+  const c=$('pixel'), x=c.getContext&&c.getContext('2d'); if(!x)return;
+  const cols=[];
+  for(const ch of name){
+    const g=(FONT[ch]||'0201510906').match(/../g).map(v=>parseInt(v,16));
+    while(g.length&&!g[0])g.shift(); while(g.length&&!g[g.length-1])g.pop();
+    cols.push(...g,0);
+  }
+  c.width=cols.length; c.height=8; c.style.width=cols.length*4+'px';
+  for(const [o,col] of [[1,'#3f3f3f'],[0,'#fff']]){
+    x.fillStyle=col;
+    cols.forEach((v,i)=>{for(let y=0;y<7;y++)if(v>>y&1)x.fillRect(i+o,y+o,1,1)});
+  }
+}
+// Eigene Skins: bleiben nur in diesem Browser, je Stil eine Sammlung
+const SK='mc-skins-v1';
+let skins={boy:[],girl:[]}, shown='';
+try{const d=JSON.parse(localStorage.getItem(SK));if(d&&d.boy&&d.girl)skins=d}catch(e){}
+function face(name){
+  shown=name;
+  const style=s.skin||'boy', pool=skins[style], c=$('head');
+  $('mine').textContent=T('Eigene Skins: ','Your skins: ')+pool.length;
+  $('clear').hidden=!pool.length;
+  if(!pool.length){head(name);return}
+  let h=0; for(const ch of name.toLowerCase())h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+  const img=new Image();
+  img.onload=()=>{
+    if(shown!==name||(s.skin||'boy')!==style)return;
+    c.width=c.height=8; const x=c.getContext('2d');
+    x.drawImage(img,8,8,8,8,0,0,8,8);
+    x.drawImage(img,40,8,8,8,0,0,8,8);
+  };
+  img.src=pool[h%pool.length];
+}
+function addSkins(files){
+  const style=s.skin||'boy';
+  for(const file of files){
+    const r=new FileReader();
+    r.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        if(img.width!==64||(img.height!==64&&img.height!==32)){$('skinmsg').textContent=T('Das ist keine Skin-Datei (64x64 PNG).','That is not a skin file (64x64 PNG).');return}
+        if(!skins[style].includes(r.result))skins[style].push(r.result);
+        try{localStorage.setItem(SK,JSON.stringify(skins));$('skinmsg').textContent=''}catch(e){$('skinmsg').textContent=T('Speicher voll oder gesperrt.','Storage is full or blocked.')}
+        render();
+      };
+      img.src=r.result;
+    };
+    r.readAsDataURL(file);
+  }
+}
+function render(){
+  const n=s.names.length;
+  if(n&&s.i<n&&bad(s.names[s.i])){s.i=nextOk(s.i);save()}
+  const done=n&&s.i>=n;
+  lang();
+  const box=$('filters');
+  if(n&&box.parentNode!==$('fbox'))$('fbox').append(box);
+  if(!n&&box.parentNode!==$('start'))$('start').insertBefore(box,$('sort').parentNode);
+  $('fbox').hidden=!n;
+  $('start').hidden=!!n; $('rate').hidden=!n||done; $('done').hidden=!done; $('reset').hidden=!n;
+  $('input').value=s.draft;
+  startView();
+  $('jumpbox').hidden=!n;
+  $('namelist').replaceChildren(...s.names.filter(x=>!bad(x)).map(x=>new Option(x)));
+  if(done){
+    const hot=hotList(), offen=openList().length, total=s.names.filter(x=>!bad(x)).length, raus=n-total;
+    $('open').hidden=!offen; $('open').textContent=T(offen+' offene Namen noch raten','Rate '+offen+' open names');
+    $('sum').textContent=T(hot.length+' von '+total+' Namen sind hot'+(raus?', '+raus+' automatisch aussortiert':''),hot.length+' of '+total+' names are hot'+(raus?', '+raus+' filtered out':''))+':';
+    $('out').value=hot.join(' ');
+    $('copy').textContent=T('Kopieren','Copy');
+  }else if(n){
+    const vis=s.names.flatMap((x,k)=>bad(x)?[]:[k]), pos=vis.indexOf(s.i);
+    $('count').textContent=T('Name '+(pos+1)+' von '+vis.length,'Name '+(pos+1)+' of '+vis.length);
+    $('name').textContent=s.names[s.i];
+    const star=!!s.stars[s.i];
+    $('badge').hidden=!star; document.querySelector('.stage').classList.toggle('starred',star);
+    $('star').classList.toggle('on',star);
+    $('star').textContent=star?T('★ Stern entfernen','★ Remove star'):T('☆ Mit Stern markieren','☆ Mark with star');
+    face(s.names[s.i]);
+    for(const k of ['boy','girl'])$(k).classList.toggle('on',(s.skin||'boy')===k);
+    pixelName(s.names[s.i]);
+    $('fill').style.width=(pos/vis.length*100)+'%';
+    $('hot').classList.toggle('on',s.votes[s.i]===true);
+    $('trash').classList.toggle('on',s.votes[s.i]===false);
+    $('back').disabled=prevOk(s.i)<0;
+    $('next').disabled=s.votes[s.i]==null;
+  }
+  const mid=hotList();
+  $('peek').textContent=open?T('Zwischenstand ausblenden','Hide current list'):T('Zwischenstand anzeigen','Show current list')+' ('+mid.length+')';
+  $('midout').hidden=$('midcopy').hidden=!open;
+  $('midout').value=mid.join(' ');
+  $('midcopy').textContent=T('In die Zwischenablage','Copy to clipboard');
+  disarm();
+}
+function copy(o,b){
+  const fail=()=>{o.focus();o.select();o.setSelectionRange(0,o.value.length);b.textContent=T('Markiert, jetzt kopieren','Selected, copy now')};
+  try{navigator.clipboard.writeText(o.value).then(()=>b.textContent=T('Kopiert','Copied'),fail)}catch(e){fail()}
+}
+function disarm(){armed=false;$('reset').textContent=T('Neu anfangen','Start over')}
+function go(i){s.i=i;save();render()}
+function vote(v){if(!s.names.length||s.i>=s.names.length)return;s.votes[s.i]=v;if(!v)s.stars[s.i]=false;go(s.i+1)}
+function toggleStar(){if(s.i>=s.names.length)return;s.stars[s.i]=!s.stars[s.i];if(s.stars[s.i])s.votes[s.i]=true;save();render()}
+$('input').oninput=e=>{s.draft=e.target.value;save();startView()};
+// Auf der Startseite sofort, beim Raten erst nach Enter bzw. Loslassen
+const setFilter=(key,val,fertig)=>{
+  if(!s.names.length){s[key]=val;save();startView()}
+  else if(fertig){s[key]=val;$('jumpmsg').textContent='';save();render()}
+  else if(key==='len')$('lenlabel').textContent=T('Maximale Länge: '+val+' Zeichen','Max length: '+val+' characters');
+};
+$('black').oninput=e=>setFilter('black',e.target.value);
+$('black').onchange=e=>setFilter('black',e.target.value,true);
+$('black').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('len').oninput=e=>setFilter('len',+e.target.value);
+$('len').onchange=e=>setFilter('len',+e.target.value,true);
+for(const k of ['de','en'])$(k).onclick=()=>{s.lang=k;for(const id of ['err','jumpmsg','skinmsg'])$(id).textContent='';save();render()};
+$('sort').onchange=e=>{s.sort=e.target.value;save()};
+for(const [id,v] of [['tabtext','text'],['tabfile','file']])$(id).onclick=()=>{s.src=v;$('err').textContent='';save();startView()};
+$('txt').onchange=e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{s.fileText=r.result;s.fileName=f.name;$('err').textContent='';save();startView()};
+  r.onerror=()=>{$('err').textContent=T('Datei konnte nicht gelesen werden.','Could not read the file.')};
+  r.readAsText(f);
+};
+$('go').onclick=()=>{
+  const {keep,skipped}=parse();
+  if(!keep.length){$('err').textContent=skipped.length?T('Alle Namen wurden aussortiert. Blacklist oder Länge ändern.','All names were filtered out. Change blacklist or length.'):T('Bitte erst Namen einfügen.','Please add names first.');return}
+  $('err').textContent='';
+  const all=sortiere([...keep,...skipped]);
+  s.names=all.map(e=>e.name);s.stars=all.map(e=>e.star);
+  s.votes=all.map(()=>null);go(0);
+};
+$('star').onclick=toggleStar;
+$('jump').onclick=jump;
+$('jumpin').onkeydown=e=>{if(e.key==='Enter')jump()};
+$('open').onclick=()=>go(openList()[0]);
+for(const k of ['boy','girl'])$(k).onclick=()=>{s.skin=k;save();render()};
+$('file').onchange=e=>{addSkins([...e.target.files]);e.target.value=''};
+$('clear').onclick=()=>{skins[s.skin||'boy']=[];try{localStorage.setItem(SK,JSON.stringify(skins))}catch(e){}render()};
+$('hot').onclick=()=>vote(true);
+$('trash').onclick=()=>vote(false);
+$('back').onclick=$('back2').onclick=back;
+$('next').onclick=()=>go(s.i+1);
+$('copy').onclick=()=>copy($('out'),$('copy'));
+$('midcopy').onclick=()=>copy($('midout'),$('midcopy'));
+$('peek').onclick=()=>{open=!open;render()};
+$('reset').onclick=()=>{
+  if(!armed){armed=true;$('reset').textContent=T('Wirklich alles löschen? Nochmal tippen','Really delete everything? Tap again');return}
+  s={...s,draft:'',fileText:'',fileName:'',names:[],votes:[],stars:[],skipped:[],i:0};$('jumpmsg').textContent='';save();render();
+};
+document.addEventListener('keydown',e=>{
+  if($('rate').hidden||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==='ArrowUp'){e.preventDefault();toggleStar()}
+  if(e.key==='ArrowRight')vote(true);
+  if(e.key==='ArrowLeft')vote(false);
+  if(e.key==='Backspace')back();
+});
+render();
+</script>
+
+</body>
+</html>
